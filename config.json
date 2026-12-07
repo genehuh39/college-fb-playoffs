@@ -1,0 +1,38 @@
+{
+  "season": 2026,
+
+  "rating": {
+    "_doc": "Predictive power rating: ridge-regularized least squares on point margins, capped so running up the score earns nothing.",
+    "margin_cap": 24,
+    "ridge": 2.0,
+    "win_prob_sigma": 15.0
+  },
+
+  "resume": {
+    "_doc": "Wins Above Benchmark compares a team's wins to how many a playoff-bubble team (the Nth-best by power rating) would be expected to win against the same schedule, at the same sites.",
+    "benchmark_rank": 12,
+    "quality_win_top": 25,
+    "bad_loss_outside": 50
+  },
+
+  "weights": {
+    "_doc": "Composite = weighted sum of z-scores across all FBS teams. Résumé dominates; power rating is a minor input.",
+    "wab": 0.70,
+    "quality": 0.15,
+    "power": 0.15
+  },
+
+  "format": {
+    "_doc": "2026-27 CFP: 12 teams. ACC/Big Ten/Big 12/SEC champions auto-qualify, plus the highest-ranked Group of 6 team, plus Notre Dame if ranked in the top 12. Straight seeding by rank; seeds 1-4 get byes.",
+    "field_size": 12,
+    "byes": 4,
+    "power_conferences": ["acc", "big10", "big12", "sec"],
+    "g6_conferences": ["American", "usa", "midam", "mwest", "pac12", "belt"],
+    "g6_requires_champion": false,
+    "notre_dame_top_n": 12
+  },
+
+  "champion_overrides": {
+    "_doc": "Optional: force a conference champion, e.g. {\"big10\": \"Indiana\"}. Leave empty to read title-game results."
+  }
+}

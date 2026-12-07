@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# ESPN feed cache, re-downloaded by rank.py
+data/

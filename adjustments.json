@@ -1,0 +1,5 @@
+{
+  "_doc": "Committee adjustments, applied after the formula ranking. Each entry moves a team at most `max_move` spots (positive = up) and must give a written reason. Example: {\"team\": \"Texas\", \"move\": 1, \"reason\": \"Starting QB missed both losses; full-strength résumé is stronger.\"}",
+  "max_move": 2,
+  "adjustments": []
+}
