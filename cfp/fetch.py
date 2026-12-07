@@ -117,6 +117,8 @@ def load_season(season: int, data_dir: Path, offline: bool = False):
     if cfp:
         committee = {
             "label": cfp.get("headline") or cfp["name"],
+            # "tournament" = the official 12 seeds (published on selection day in place of the top 25)
+            "is_seeding": cfp.get("type") == "tournament",
             "date": cfp.get("date", "")[:10],
             "order": [x["team"]["id"] for x in sorted(cfp["ranks"], key=lambda x: x["current"])],
         }
