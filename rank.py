@@ -64,7 +64,8 @@ def main() -> None:
 
     p("## Ranking")
     p("")
-    p("| Rk | Team | Conf | Rec | WAB | QW | BL | Power (rk) | SOS | Score | CFP |")
+    cfp_col = "CFP seed" if committee and committee.get("is_seeding") else "CFP"
+    p(f"| Rk | Team | Conf | Rec | WAB | QW | BL | Power (rk) | SOS | Score | {cfp_col} |")
     p("|---:|---|---|---|---:|---:|---:|---|---:|---:|---:|")
     for r in ranked[: a.top]:
         c = cfp_rank.get(r.team.id)
@@ -105,15 +106,41 @@ def main() -> None:
     field_table(field, "Model rk")
 
     if committee:
-        # Committee ranks only 25; anyone below is ordered by the model so auto-bids can still be placed.
-        c_order = committee["order"] + [t for t in order if t not in cfp_rank]
-        c_champs = champions(c_order, teams, tgs, overrides)
-        c_field = select_field(c_order, teams, c_champs, cfg["format"])
-        p(f"## Field using the committee's ranking ({committee['date']})")
-        p("")
-        p("Same rules and title-game results, applied to the committee's latest top 25.")
-        p("")
-        field_table(c_field, "CFP rk", ranked_n=len(committee["order"]))
+        if committee.get("is_seeding"):
+            c_field = [(i, t, i, "official seed") for i, t in enumerate(committee["order"], 1)]
+            actual = {t: s for s, t, _, _ in c_field}
+            model_seed = {t: s for s, t, _, _ in field}
+            p(f"## Model vs. actual CFP seeds ({committee['date']})")
+            p("")
+            p("| Actual seed | Team | Model seed | Δ | Model rk | WAB | Power rk |")
+            p("|---:|---|---:|---:|---:|---:|---:|")
+            for s, t, _, _ in c_field:
+                m = model_seed.get(t)
+                delta = f"{s - m:+d}" if m else "—"
+                r = rows[t]
+                p(f"| {s} | {teams[t].name} | {m or 'out'} | {delta} | {r.rank} | {r.wab:+.2f} | {r.power_rank} |")
+            both = [t for t in actual if t in model_seed]
+            exact = sum(actual[t] == model_seed[t] for t in both)
+            mad = sum(abs(actual[t] - model_seed[t]) for t in both) / max(1, len(both))
+            p("")
+            p(f"{len(both)}/{len(c_field)} teams match · {exact} exact seeds · mean seed difference {mad:.1f} · "
+              "Δ > 0 means the committee seeded the team lower than the model.")
+            p("")
+            seeds = {s: t for s, t, _, _ in c_field}
+            p("Actual first round: " + " · ".join(
+                f"#{away} {teams[seeds[away]].name} at #{host} {teams[seeds[host]].name}"
+                for host, away in bracket(c_field)))
+            p("")
+        else:
+            # Committee ranks only 25; anyone below is ordered by the model so auto-bids can still be placed.
+            c_order = committee["order"] + [t for t in order if t not in cfp_rank]
+            c_champs = champions(c_order, teams, tgs, overrides)
+            c_field = select_field(c_order, teams, c_champs, cfg["format"])
+            p(f"## Field using the committee's ranking ({committee['date']})")
+            p("")
+            p("Same rules and title-game results, applied to the committee's latest top 25.")
+            p("")
+            field_table(c_field, "CFP rk", ranked_n=len(committee["order"]))
 
         mine = {t for _, t, _, _ in field}
         theirs = {t for _, t, _, _ in c_field}
