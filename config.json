@@ -12,6 +12,8 @@
     "_doc": "Wins Above Benchmark compares a team's wins to how many a playoff-bubble team (the Nth-best by power rating) would be expected to win against the same schedule, at the same sites.",
     "benchmark_rank": 12,
     "quality_win_top": 25,
+    "quality_exponent": 2.0,
+    "_quality_doc": "Graded quality wins: a win counts ((1 - P(bubble team wins that game)) / same for a neutral-site game vs the #quality_win_top team) ^ quality_exponent. 1.0 = a #25-level win; higher exponent rewards signature wins more.",
     "bad_loss_outside": 50
   },
 

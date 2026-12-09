@@ -3,7 +3,9 @@
 power      predictive rating in points vs an average FBS team (capped margins, ridge least squares)
 WAB        wins above benchmark: actual wins minus the wins a bubble team would expect
            against the same opponents at the same sites  (the primary selection metric)
-QW / BL    quality wins (beat a top-N power team) and bad losses (lost to a team outside top-M or FCS)
+QW         graded quality wins: each win counts by how hard it would be for the bubble team, scaled so
+           beating a team as good as the #N power team at a neutral site = 1.0 (better opponents count more)
+BL         bad losses (lost to a team outside power top-M, or to FCS)
 composite  weighted sum of z-scores of WAB, QW-BL and power
 """
 from __future__ import annotations
@@ -25,7 +27,8 @@ class Row:
     power_rank: int = 0
     sos: float = 0.0           # mean opponent power rating
     wab: float = 0.0
-    quality_wins: list[str] = field(default_factory=list)
+    quality_wins: float = 0.0  # graded; a win over the reference (#25-level) team counts 1.0
+    best_wins: list[tuple[str, float]] = field(default_factory=list)
     bad_losses: list[str] = field(default_factory=list)
     composite: float = 0.0
     formula_rank: int = 0
@@ -78,6 +81,11 @@ def build(teams: dict[str, Team], games: list[Game], cfg: dict):
         rows[t].power, rows[t].power_rank = power[t], i
     bench = power[by_power[rs["benchmark_rank"] - 1]]
     sigma = rc["win_prob_sigma"]
+    # Difficulty of a win = chance the bubble team would lose that game at that site.
+    # A win counts (difficulty / reference difficulty) ** exponent, where the reference is
+    # beating the #quality_win_top team on a neutral field.
+    ref = 1 - win_prob(bench - power[by_power[rs["quality_win_top"] - 1]], sigma)
+    qexp = rs["quality_exponent"]
 
     opps: dict[str, list[float]] = {t: [] for t in rows}
     for g in done:
@@ -89,14 +97,16 @@ def build(teams: dict[str, Team], games: list[Game], cfg: dict):
                 continue
             row = rows[me]
             site = 0.0 if g.neutral else (hfa if home else -hfa)
-            row.wab += (1 if won else 0) - win_prob(bench - power[opp] + site, sigma)
+            p_bench = win_prob(bench - power[opp] + site, sigma)
+            row.wab += (1 if won else 0) - p_bench
             opps[me].append(power[opp])
             opp_rank = rows[opp].power_rank if opp != FCS else 999
             label = teams[opp].name if opp != FCS else (g.away_name if home else g.home_name)
             if won:
                 row.wins += 1
-                if opp_rank <= rs["quality_win_top"]:
-                    row.quality_wins.append(label)
+                value = ((1 - p_bench) / ref) ** qexp
+                row.quality_wins += value
+                row.best_wins.append((label, value))
             else:
                 row.losses += 1
                 if opp_rank > rs["bad_loss_outside"]:
@@ -105,8 +115,9 @@ def build(teams: dict[str, Team], games: list[Game], cfg: dict):
     order = list(rows)
     for r in rows.values():
         r.sos = sum(opps[r.team.id]) / max(1, len(opps[r.team.id]))
+        r.best_wins.sort(key=lambda x: -x[1])
     zw = _z([rows[t].wab for t in order])
-    zq = _z([len(rows[t].quality_wins) - len(rows[t].bad_losses) for t in order])
+    zq = _z([rows[t].quality_wins - len(rows[t].bad_losses) for t in order])
     zp = _z([rows[t].power for t in order])
     for i, t in enumerate(order):
         rows[t].composite = w["wab"] * zw[i] + w["quality"] * zq[i] + w["power"] * zp[i]
