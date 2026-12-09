@@ -69,7 +69,7 @@ def main() -> None:
     p("|---:|---|---|---|---:|---:|---:|---|---:|---:|---:|")
     for r in ranked[: a.top]:
         c = cfp_rank.get(r.team.id)
-        p(f"| {r.rank} | {r.team.name} | {r.team.conf} | {r.record} | {r.wab:+.2f} | {len(r.quality_wins)} | "
+        p(f"| {r.rank} | {r.team.name} | {r.team.conf} | {r.record} | {r.wab:+.2f} | {r.quality_wins:.1f} | "
           f"{len(r.bad_losses)} | {r.power:+.1f} ({r.power_rank}) | {r.sos:+.1f} | {r.composite:.2f} | "
           f"{c if c else '—'} |")
     adjusted = [r for r in ranked if r.adjustment]
@@ -78,7 +78,8 @@ def main() -> None:
         p("Committee adjustments: " + "; ".join(f"{r.team.name} {r.adjustment}" for r in adjusted))
     p("")
     p("WAB = wins above what the bubble team would win vs. the same schedule. "
-      f"QW = wins over power top-{cfg['resume']['quality_win_top']}; "
+      f"QW = graded quality wins (a neutral-site win over the #{cfg['resume']['quality_win_top']} power team = 1.0; "
+      "tougher wins count more, on a smooth curve); "
       f"BL = losses to teams outside power top-{cfg['resume']['bad_loss_outside']} or FCS.")
     p("")
 
@@ -149,8 +150,8 @@ def main() -> None:
         for t in sorted(mine - theirs, key=lambda t: rows[t].rank):
             r = rows[t]
             p(f"- **In for the model, out for the committee: {r.team.name}** ({r.record}, model #{r.rank}, "
-              f"CFP #{cfp_rank.get(t, 'NR')}) — WAB {r.wab:+.2f}, {len(r.quality_wins)} quality wins"
-              + (f" ({', '.join(r.quality_wins)})" if r.quality_wins else ""))
+              f"CFP #{cfp_rank.get(t, 'NR')}) — WAB {r.wab:+.2f}, QW {r.quality_wins:.1f}, best wins: "
+              + ", ".join(f"{n} ({v:.1f})" for n, v in r.best_wins[:3]))
         for t in sorted(theirs - mine, key=lambda t: cfp_rank.get(t, 99)):
             r = rows[t]
             p(f"- **In for the committee, out for the model: {r.team.name}** ({r.record}, CFP #{cfp_rank.get(t, 'NR')}, "

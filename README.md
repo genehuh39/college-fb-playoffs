@@ -15,7 +15,7 @@ Requires Python 3.10+ and `numpy`. Data comes from ESPN's public (undocumented) 
 | Metric | What it is | Weight |
 |---|---|---|
 | **WAB** (wins above benchmark) | Actual wins minus the wins a playoff-bubble team (the #12 power-rated team) would be expected to get against the same opponents at the same sites. It rewards tough schedules and doesn't add an extra penalty for losing a conference title game to a good team. | 70% |
-| **Quality** | Wins over power-top-25 teams minus losses to teams outside the top 50 (or FCS). | 15% |
+| **Quality** | Graded quality wins minus bad losses. A win counts by how hard it would be for the bubble team, scaled so a neutral-site win over the #25 power team = 1.0 and squared (`quality_exponent`), so tougher wins count more on a smooth curve with no cutoff. Bad losses are losses to teams outside the top 50, or to FCS. | 15% |
 | **Power** | Predictive rating in points. It's ridge-regularized least squares on point margins **capped at 24**, so running up the score earns nothing. Home-field advantage is estimated from the data. | 15% |
 
 Each metric is converted to a z-score across all FBS teams, and the composite is the weighted sum. Win probabilities use a normal model with σ = 15 points, which had the best out-of-sample fit when each week was predicted from earlier weeks only.
